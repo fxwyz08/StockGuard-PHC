@@ -123,6 +123,18 @@ def test_copilot_field_report_parsing(client):
     assert isinstance(body["actions"], list)
 
 
+def test_copilot_hyphenated_delay_parsing(client):
+    resp = client.post("/api/v1/copilot/query", json={
+        "query": "Monsoon diarrhea spike 2.5x and 5-day road delay at River Valley"
+    })
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["parsed_params"]["surge_multiplier"] == 2.5
+    assert body["parsed_params"]["affected_category"] == "rehydration"
+    assert body["parsed_params"]["phc_id"] == "PHC-River-Valley"
+    assert body["parsed_params"]["route_delay_days"] == 5
+
+
 def test_copilot_cold_chain_report(client):
     resp = client.post("/api/v1/copilot/query", json={
         "query": "Power cut at Central Hub PHC, refrigerator failure, insulin stock at risk"

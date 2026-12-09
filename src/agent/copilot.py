@@ -63,10 +63,10 @@ _OUTBREAK_RE = re.compile(
     re.I,
 )
 _DELAY_CONTEXT_RE = re.compile(
-    r"(?:delay\w*|late|held|postpone\w*|flood\w*|blocked|disrupt\w*|stranded)[^.]{0,40}?(\d+)\s*days?",
+    r"(?:delay\w*|late|held|postpone\w*|flood\w*|blocked|disrupt\w*|stranded)[^.]{0,40}?(\d+)[\s\-]*days?",
     re.I,
 )
-_DELAY_AFTER_RE = re.compile(r"(\d+)\s*days?[^.]{0,25}?(?:delay|late|hold)", re.I)
+_DELAY_AFTER_RE = re.compile(r"(\d+)[\s\-]*days?[^.]{0,25}?(?:delay|late|hold)", re.I)
 _COLD_CHAIN_RE = re.compile(
     r"cold[\s\-]?chain|fridge|refrigerat\w*|power\s*(?:cut|outage|fail\w*)|generator|cooler|spoiled",
     re.I,
