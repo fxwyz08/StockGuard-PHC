@@ -1,0 +1,222 @@
+{
+  "metadata": {
+    "dataset": "stockguard-phc-synthetic-network",
+    "version": "1.0.0",
+    "description": "3 interconnected rural PHCs, 18 WHO Essential Medicines List items, batch-level inventory",
+    "as_of_note": "expiry_date values are absolute; engine compares against request as_of date"
+  },
+  "simulation_defaults": {
+    "safety_buffer_days": 3,
+    "surplus_horizon_days": 14,
+    "cold_chain_transfer_window_hours": 6.0
+  },
+  "phcs": [
+    {
+      "phc_id": "PHC-North-Hill",
+      "name": "North Hill PHC",
+      "latitude": 28.6139,
+      "longitude": 77.209,
+      "elevation_m": 320,
+      "cold_chain_capacity": true,
+      "notes": "Hill station clinic; district supply truck arrives via mountain road"
+    },
+    {
+      "phc_id": "PHC-River-Valley",
+      "name": "River Valley PHC",
+      "latitude": 28.55,
+      "longitude": 77.25,
+      "elevation_m": 180,
+      "cold_chain_capacity": true,
+      "notes": "Flood-prone valley clinic; ASHA-covered remote outreach; longer supplier lead times"
+    },
+    {
+      "phc_id": "PHC-Central-Hub",
+      "name": "Central Hub PHC",
+      "latitude": 28.58,
+      "longitude": 77.18,
+      "elevation_m": 210,
+      "cold_chain_capacity": true,
+      "notes": "Largest facility; acts as redistribution hub for the cluster"
+    }
+  ],
+  "transit_links": [
+    {
+      "from_phc": "PHC-North-Hill",
+      "to_phc": "PHC-River-Valley",
+      "distance_km": 42.5,
+      "transit_hours": 3.5,
+      "route_condition": "mountain_road"
+    },
+    {
+      "from_phc": "PHC-River-Valley",
+      "to_phc": "PHC-North-Hill",
+      "distance_km": 42.5,
+      "transit_hours": 3.5,
+      "route_condition": "mountain_road"
+    },
+    {
+      "from_phc": "PHC-North-Hill",
+      "to_phc": "PHC-Central-Hub",
+      "distance_km": 28.0,
+      "transit_hours": 2.0,
+      "route_condition": "all_weather_road"
+    },
+    {
+      "from_phc": "PHC-Central-Hub",
+      "to_phc": "PHC-North-Hill",
+      "distance_km": 28.0,
+      "transit_hours": 2.0,
+      "route_condition": "all_weather_road"
+    },
+    {
+      "from_phc": "PHC-River-Valley",
+      "to_phc": "PHC-Central-Hub",
+      "distance_km": 35.0,
+      "transit_hours": 2.75,
+      "route_condition": "river_road_flood_prone"
+    },
+    {
+      "from_phc": "PHC-Central-Hub",
+      "to_phc": "PHC-River-Valley",
+      "distance_km": 35.0,
+      "transit_hours": 2.75,
+      "route_condition": "river_road_flood_prone"
+    }
+  ],
+  "medicines": [
+    { "medicine_id": "ors", "name": "Oral Rehydration Salts", "category": "rehydration", "form": "sachet", "unit": "sachet", "cold_chain_required": false, "supplier_lead_time_days": 7, "who_eml": true },
+    { "medicine_id": "zinc_sulfate", "name": "Zinc Sulfate", "category": "rehydration", "form": "tablet", "unit": "tablet", "cold_chain_required": false, "supplier_lead_time_days": 7, "who_eml": true },
+    { "medicine_id": "paracetamol", "name": "Paracetamol", "category": "analgesic_antipyretic", "form": "tablet", "unit": "tablet", "cold_chain_required": false, "supplier_lead_time_days": 7, "who_eml": true },
+    { "medicine_id": "amoxicillin", "name": "Amoxicillin", "category": "antibiotic", "form": "capsule", "unit": "capsule", "cold_chain_required": false, "supplier_lead_time_days": 9, "who_eml": true },
+    { "medicine_id": "oxytocin", "name": "Oxytocin", "category": "maternal_emergency", "form": "injection", "unit": "ampoule", "cold_chain_required": true, "supplier_lead_time_days": 12, "who_eml": true },
+    { "medicine_id": "insulin", "name": "Insulin (Human)", "category": "endocrine", "form": "injection", "unit": "vial", "cold_chain_required": true, "supplier_lead_time_days": 12, "who_eml": true },
+    { "medicine_id": "ceftriaxone", "name": "Ceftriaxone", "category": "antibiotic", "form": "injection", "unit": "vial", "cold_chain_required": false, "supplier_lead_time_days": 10, "who_eml": true },
+    { "medicine_id": "epinephrine", "name": "Epinephrine (Adrenaline)", "category": "emergency", "form": "auto_injector", "unit": "device", "cold_chain_required": true, "supplier_lead_time_days": 12, "who_eml": true },
+    { "medicine_id": "artemether_lumefantrine", "name": "Artemether-Lumefantrine", "category": "antimalarial", "form": "tablet", "unit": "tablet", "cold_chain_required": false, "supplier_lead_time_days": 9, "who_eml": true },
+    { "medicine_id": "quinine", "name": "Quinine", "category": "antimalarial", "form": "tablet", "unit": "tablet", "cold_chain_required": false, "supplier_lead_time_days": 9, "who_eml": true },
+    { "medicine_id": "metformin", "name": "Metformin", "category": "endocrine", "form": "tablet", "unit": "tablet", "cold_chain_required": false, "supplier_lead_time_days": 9, "who_eml": true },
+    { "medicine_id": "amlodipine", "name": "Amlodipine", "category": "cardiovascular", "form": "tablet", "unit": "tablet", "cold_chain_required": false, "supplier_lead_time_days": 9, "who_eml": true },
+    { "medicine_id": "salbutamol", "name": "Salbutamol", "category": "respiratory", "form": "inhaler", "unit": "inhaler", "cold_chain_required": false, "supplier_lead_time_days": 8, "who_eml": true },
+    { "medicine_id": "doxycycline", "name": "Doxycycline", "category": "antibiotic", "form": "capsule", "unit": "capsule", "cold_chain_required": false, "supplier_lead_time_days": 9, "who_eml": true },
+    { "medicine_id": "albendazole", "name": "Albendazole", "category": "anthelmintic", "form": "tablet", "unit": "tablet", "cold_chain_required": false, "supplier_lead_time_days": 10, "who_eml": true },
+    { "medicine_id": "isoniazid", "name": "Isoniazid", "category": "tb", "form": "tablet", "unit": "tablet", "cold_chain_required": false, "supplier_lead_time_days": 10, "who_eml": true },
+    { "medicine_id": "tenofovir", "name": "Tenofovir", "category": "antiviral", "form": "tablet", "unit": "tablet", "cold_chain_required": false, "supplier_lead_time_days": 10, "who_eml": true },
+    { "medicine_id": "magnesium_sulfate", "name": "Magnesium Sulfate", "category": "maternal_emergency", "form": "injection", "unit": "ampoule", "cold_chain_required": false, "supplier_lead_time_days": 10, "who_eml": true }
+  ],
+  "inventory": [
+    { "phc_id": "PHC-North-Hill", "medicine_id": "ors", "daily_dispensing_rate": 40.0, "batches": [
+      { "batch_id": "ORS-NH-2601", "quantity_units": 1200, "expiry_date": "2027-06-30", "cold_chain_required": false },
+      { "batch_id": "ORS-NH-2512", "quantity_units": 800, "expiry_date": "2028-02-28", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "zinc_sulfate", "daily_dispensing_rate": 8.0, "batches": [
+      { "batch_id": "ZNS-NH-2601", "quantity_units": 300, "expiry_date": "2027-09-30", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "paracetamol", "daily_dispensing_rate": 25.0, "batches": [
+      { "batch_id": "PCM-NH-2602", "quantity_units": 600, "expiry_date": "2027-04-30", "cold_chain_required": false },
+      { "batch_id": "PCM-NH-2511", "quantity_units": 300, "expiry_date": "2028-01-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "amoxicillin", "daily_dispensing_rate": 12.0, "batches": [
+      { "batch_id": "AMX-NH-2601", "quantity_units": 400, "expiry_date": "2027-08-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "oxytocin", "daily_dispensing_rate": 2.0, "batches": [
+      { "batch_id": "OXY-NH-2601", "quantity_units": 60, "expiry_date": "2027-05-31", "cold_chain_required": true } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "insulin", "daily_dispensing_rate": 6.0, "batches": [
+      { "batch_id": "INS-NH-2601", "quantity_units": 200, "expiry_date": "2027-03-31", "cold_chain_required": true } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "ceftriaxone", "daily_dispensing_rate": 4.0, "batches": [
+      { "batch_id": "CTX-NH-2601", "quantity_units": 150, "expiry_date": "2027-07-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "epinephrine", "daily_dispensing_rate": 1.0, "batches": [
+      { "batch_id": "EPI-NH-2601", "quantity_units": 40, "expiry_date": "2027-02-28", "cold_chain_required": true } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "artemether_lumefantrine", "daily_dispensing_rate": 6.0, "batches": [
+      { "batch_id": "AL-NH-2601", "quantity_units": 220, "expiry_date": "2027-10-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "quinine", "daily_dispensing_rate": 3.0, "batches": [
+      { "batch_id": "QN-NH-2601", "quantity_units": 120, "expiry_date": "2027-11-30", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "metformin", "daily_dispensing_rate": 10.0, "batches": [
+      { "batch_id": "MET-NH-2601", "quantity_units": 350, "expiry_date": "2028-01-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "amlodipine", "daily_dispensing_rate": 9.0, "batches": [
+      { "batch_id": "AML-NH-2601", "quantity_units": 300, "expiry_date": "2028-03-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "salbutamol", "daily_dispensing_rate": 5.0, "batches": [
+      { "batch_id": "SAL-NH-2601", "quantity_units": 180, "expiry_date": "2027-12-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "doxycycline", "daily_dispensing_rate": 4.0, "batches": [
+      { "batch_id": "DOX-NH-2601", "quantity_units": 140, "expiry_date": "2027-09-30", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "albendazole", "daily_dispensing_rate": 3.0, "batches": [
+      { "batch_id": "ALB-NH-2601", "quantity_units": 110, "expiry_date": "2028-05-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "isoniazid", "daily_dispensing_rate": 4.0, "batches": [
+      { "batch_id": "INH-NH-2601", "quantity_units": 130, "expiry_date": "2028-04-30", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "tenofovir", "daily_dispensing_rate": 5.0, "batches": [
+      { "batch_id": "TDF-NH-2601", "quantity_units": 160, "expiry_date": "2028-02-28", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-North-Hill", "medicine_id": "magnesium_sulfate", "daily_dispensing_rate": 1.5, "batches": [
+      { "batch_id": "MG-NH-2601", "quantity_units": 50, "expiry_date": "2027-08-31", "cold_chain_required": false } ] },
+
+    { "phc_id": "PHC-River-Valley", "medicine_id": "ors", "daily_dispensing_rate": 55.0, "supplier_lead_time_days": 10, "batches": [
+      { "batch_id": "ORS-RV-2601", "quantity_units": 700, "expiry_date": "2027-05-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "zinc_sulfate", "daily_dispensing_rate": 10.0, "supplier_lead_time_days": 10, "batches": [
+      { "batch_id": "ZNS-RV-2601", "quantity_units": 200, "expiry_date": "2027-08-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "paracetamol", "daily_dispensing_rate": 30.0, "supplier_lead_time_days": 10, "batches": [
+      { "batch_id": "PCM-RV-2601", "quantity_units": 500, "expiry_date": "2027-06-30", "cold_chain_required": false },
+      { "batch_id": "PCM-RV-2509", "quantity_units": 300, "expiry_date": "2026-12-14", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "amoxicillin", "daily_dispensing_rate": 15.0, "supplier_lead_time_days": 12, "batches": [
+      { "batch_id": "AMX-RV-2601", "quantity_units": 350, "expiry_date": "2027-07-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "oxytocin", "daily_dispensing_rate": 2.5, "supplier_lead_time_days": 15, "batches": [
+      { "batch_id": "OXY-RV-2601", "quantity_units": 45, "expiry_date": "2027-04-30", "cold_chain_required": true } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "insulin", "daily_dispensing_rate": 8.0, "supplier_lead_time_days": 15, "batches": [
+      { "batch_id": "INS-RV-2601", "quantity_units": 180, "expiry_date": "2027-02-28", "cold_chain_required": true } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "ceftriaxone", "daily_dispensing_rate": 5.0, "supplier_lead_time_days": 13, "batches": [
+      { "batch_id": "CTX-RV-2601", "quantity_units": 120, "expiry_date": "2027-06-30", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "epinephrine", "daily_dispensing_rate": 1.2, "supplier_lead_time_days": 15, "batches": [
+      { "batch_id": "EPI-RV-2601", "quantity_units": 30, "expiry_date": "2027-01-31", "cold_chain_required": true } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "artemether_lumefantrine", "daily_dispensing_rate": 8.0, "supplier_lead_time_days": 12, "batches": [
+      { "batch_id": "AL-RV-2601", "quantity_units": 200, "expiry_date": "2027-09-30", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "quinine", "daily_dispensing_rate": 4.0, "supplier_lead_time_days": 12, "batches": [
+      { "batch_id": "QN-RV-2601", "quantity_units": 100, "expiry_date": "2027-10-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "metformin", "daily_dispensing_rate": 12.0, "supplier_lead_time_days": 12, "batches": [
+      { "batch_id": "MET-RV-2601", "quantity_units": 280, "expiry_date": "2028-01-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "amlodipine", "daily_dispensing_rate": 10.0, "supplier_lead_time_days": 12, "batches": [
+      { "batch_id": "AML-RV-2601", "quantity_units": 260, "expiry_date": "2028-03-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "salbutamol", "daily_dispensing_rate": 7.0, "supplier_lead_time_days": 11, "batches": [
+      { "batch_id": "SAL-RV-2601", "quantity_units": 150, "expiry_date": "2027-11-30", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "doxycycline", "daily_dispensing_rate": 5.0, "supplier_lead_time_days": 12, "batches": [
+      { "batch_id": "DOX-RV-2601", "quantity_units": 110, "expiry_date": "2027-08-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "albendazole", "daily_dispensing_rate": 4.0, "supplier_lead_time_days": 13, "batches": [
+      { "batch_id": "ALB-RV-2601", "quantity_units": 90, "expiry_date": "2028-04-30", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "isoniazid", "daily_dispensing_rate": 5.0, "supplier_lead_time_days": 13, "batches": [
+      { "batch_id": "INH-RV-2601", "quantity_units": 110, "expiry_date": "2028-03-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "tenofovir", "daily_dispensing_rate": 6.0, "supplier_lead_time_days": 13, "batches": [
+      { "batch_id": "TDF-RV-2601", "quantity_units": 130, "expiry_date": "2028-02-28", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-River-Valley", "medicine_id": "magnesium_sulfate", "daily_dispensing_rate": 2.0, "supplier_lead_time_days": 13, "batches": [
+      { "batch_id": "MG-RV-2601", "quantity_units": 40, "expiry_date": "2027-07-31", "cold_chain_required": false } ] },
+
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "ors", "daily_dispensing_rate": 30.0, "batches": [
+      { "batch_id": "ORS-CH-2601", "quantity_units": 1500, "expiry_date": "2027-07-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "zinc_sulfate", "daily_dispensing_rate": 6.0, "batches": [
+      { "batch_id": "ZNS-CH-2601", "quantity_units": 260, "expiry_date": "2027-10-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "paracetamol", "daily_dispensing_rate": 20.0, "batches": [
+      { "batch_id": "PCM-CH-2601", "quantity_units": 1000, "expiry_date": "2028-01-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "amoxicillin", "daily_dispensing_rate": 10.0, "batches": [
+      { "batch_id": "AMX-CH-2601", "quantity_units": 500, "expiry_date": "2028-02-28", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "oxytocin", "daily_dispensing_rate": 1.5, "batches": [
+      { "batch_id": "OXY-CH-2601", "quantity_units": 80, "expiry_date": "2027-06-30", "cold_chain_required": true } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "insulin", "daily_dispensing_rate": 5.0, "batches": [
+      { "batch_id": "INS-CH-2601", "quantity_units": 250, "expiry_date": "2027-04-30", "cold_chain_required": true } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "ceftriaxone", "daily_dispensing_rate": 3.0, "batches": [
+      { "batch_id": "CTX-CH-2601", "quantity_units": 200, "expiry_date": "2027-09-30", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "epinephrine", "daily_dispensing_rate": 0.8, "batches": [
+      { "batch_id": "EPI-CH-2601", "quantity_units": 45, "expiry_date": "2027-03-31", "cold_chain_required": true } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "artemether_lumefantrine", "daily_dispensing_rate": 5.0, "batches": [
+      { "batch_id": "AL-CH-2601", "quantity_units": 260, "expiry_date": "2027-11-30", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "quinine", "daily_dispensing_rate": 2.5, "batches": [
+      { "batch_id": "QN-CH-2601", "quantity_units": 130, "expiry_date": "2027-12-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "metformin", "daily_dispensing_rate": 8.0, "batches": [
+      { "batch_id": "MET-CH-2601", "quantity_units": 400, "expiry_date": "2028-04-30", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "amlodipine", "daily_dispensing_rate": 8.0, "batches": [
+      { "batch_id": "AML-CH-2601", "quantity_units": 350, "expiry_date": "2028-05-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "salbutamol", "daily_dispensing_rate": 4.0, "batches": [
+      { "batch_id": "SAL-CH-2601", "quantity_units": 200, "expiry_date": "2027-12-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "doxycycline", "daily_dispensing_rate": 3.0, "batches": [
+      { "batch_id": "DOX-CH-2601", "quantity_units": 160, "expiry_date": "2028-01-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "albendazole", "daily_dispensing_rate": 2.5, "batches": [
+      { "batch_id": "ALB-CH-2506", "quantity_units": 50, "expiry_date": "2026-08-31", "cold_chain_required": false },
+      { "batch_id": "ALB-CH-2601", "quantity_units": 120, "expiry_date": "2028-06-30", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "isoniazid", "daily_dispensing_rate": 3.5, "batches": [
+      { "batch_id": "INH-CH-2601", "quantity_units": 150, "expiry_date": "2028-03-31", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "tenofovir", "daily_dispensing_rate": 4.0, "batches": [
+      { "batch_id": "TDF-CH-2601", "quantity_units": 180, "expiry_date": "2028-04-30", "cold_chain_required": false } ] },
+    { "phc_id": "PHC-Central-Hub", "medicine_id": "magnesium_sulfate", "daily_dispensing_rate": 1.2, "batches": [
+      { "batch_id": "MG-CH-2601", "quantity_units": 60, "expiry_date": "2027-09-30", "cold_chain_required": false } ] }
+  ]
+}
