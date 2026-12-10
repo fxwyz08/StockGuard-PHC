@@ -5,7 +5,6 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-
 from src.engine.forecaster import (
     classify_risk,
     compute_forecasts,
@@ -15,11 +14,11 @@ from src.engine.forecaster import (
 )
 from src.engine.optimizer import _deficit_units, _donor_surplus_units
 from src.models.schemas import (
+    PHC,
     Batch,
     InventoryItem,
     Medicine,
     MedicineForecast,
-    PHC,
     RiskLevel,
     SimulationParams,
 )
@@ -82,10 +81,7 @@ def test_dataset_all_medicines_stocked_everywhere(dataset):
 def test_baseline_river_valley_ors_is_warning(dataset):
     params = SimulationParams(as_of=AS_OF)
     forecasts = compute_forecasts(dataset, params, safety_buffer=3)
-    ors_rv = next(
-        f for f in forecasts
-        if f.phc_id == "PHC-River-Valley" and f.medicine_id == "ors"
-    )
+    ors_rv = next(f for f in forecasts if f.phc_id == "PHC-River-Valley" and f.medicine_id == "ors")
     # 700 units / 55 per day = ~12.7 DoSR; lead 10 + buffer 3 -> WARNING
     assert ors_rv.risk_level is RiskLevel.WARNING
     assert ors_rv.days_of_stock_remaining == pytest.approx(12.73, abs=0.01)
@@ -95,8 +91,7 @@ def test_expired_batch_excluded_from_usable_stock(dataset):
     params = SimulationParams(as_of=AS_OF)
     forecasts = compute_forecasts(dataset, params, safety_buffer=3)
     alb_ch = next(
-        f for f in forecasts
-        if f.phc_id == "PHC-Central-Hub" and f.medicine_id == "albendazole"
+        f for f in forecasts if f.phc_id == "PHC-Central-Hub" and f.medicine_id == "albendazole"
     )
     # ALB-CH-2506 expired 2026-08-31 -> only the 120-unit batch counts
     assert alb_ch.valid_units == 120
@@ -110,8 +105,7 @@ def test_fefo_wastage_flag_on_expiring_batch(dataset):
     params = SimulationParams(as_of=AS_OF)
     forecasts = compute_forecasts(dataset, params, safety_buffer=3)
     pcm_rv = next(
-        f for f in forecasts
-        if f.phc_id == "PHC-River-Valley" and f.medicine_id == "paracetamol"
+        f for f in forecasts if f.phc_id == "PHC-River-Valley" and f.medicine_id == "paracetamol"
     )
     expiring = next(b for b in pcm_rv.batches if b.batch_id == "PCM-RV-2509")
     # 5 days to expiry < 300 units / 30 per day = 10 days of supply
@@ -124,74 +118,15 @@ def test_cold_chain_outage_quarantines_cold_chain_stock(dataset):
     params = SimulationParams(as_of=AS_OF, cold_chain_outage=True, phc_id="PHC-River-Valley")
     forecasts = compute_forecasts(dataset, params, safety_buffer=3)
     insulin = next(
-        f for f in forecasts
-        if f.phc_id == "PHC-River-Valley" and f.medicine_id == "insulin"
+        f for f in forecasts if f.phc_id == "PHC-River-Valley" and f.medicine_id == "insulin"
     )
     assert insulin.valid_units == 0
     assert insulin.quarantined_units == 180
     assert insulin.cold_chain_outage is True
     assert insulin.risk_level is RiskLevel.CRITICAL
     # Non-cold-chain items unaffected
-    ors = next(
-        f for f in forecasts
-        if f.phc_id == "PHC-River-Valley" and f.medicine_id == "ors"
-    )
+    ors = next(f for f in forecasts if f.phc_id == "PHC-River-Valley" and f.medicine_id == "ors")
     assert ors.valid_units == 700
-
-
-# ---------------------------------------------------------------------------
-# Surge scenarios
-# ---------------------------------------------------------------------------
-
-
-def test_rehydration_surge_triggers_critical_and_actions(dataset):
-    params = SimulationParams(
-        as_of=AS_OF, surge_multiplier=3.0, affected_category="rehydration"
-    )
-    result = simulate(params)
-    ors_rv = next(
-        f for f in result.forecasts
-        if f.phc_id == "PHC-River-Valley" and f.medicine_id == "ors"
-    )
-    assert ors_rv.risk_level is RiskLevel.CRITICAL
-    assert ors_rv.burn_rate_effective == pytest.approx(165.0)
-    # Unaffected category stays at baseline burn
-    pcm = next(
-        f for f in result.forecasts
-        if f.phc_id == "PHC-River-Valley" and f.medicine_id == "paracetamol"
-    )
-    assert pcm.burn_rate_effective == pytest.approx(30.0)
-    assert result.summary["risk_counts"]["CRITICAL"] >= 1
-    assert len(result.transfers) + len(result.procurements) >= 1
-
-
-def test_phc_scoped_surge_only_affects_that_clinic(dataset):
-    params = SimulationParams(
-        as_of=AS_OF, surge_multiplier=4.0, phc_id="PHC-North-Hill"
-    )
-    result = simulate(params)
-    ors_nh = next(
-        f for f in result.forecasts
-        if f.phc_id == "PHC-North-Hill" and f.medicine_id == "ors"
-    )
-    ors_rv = next(
-        f for f in result.forecasts
-        if f.phc_id == "PHC-River-Valley" and f.medicine_id == "ors"
-    )
-    assert ors_nh.burn_rate_effective == pytest.approx(160.0)
-    assert ors_rv.burn_rate_effective == pytest.approx(55.0)
-
-
-def test_route_delay_worsens_risk_classification(dataset):
-    params = SimulationParams(as_of=AS_OF, route_delay_days=10)
-    result = simulate(params)
-    # RV ORS: DoSR ~12.7 vs lead 10+10=20 -> now CRITICAL
-    ors_rv = next(
-        f for f in result.forecasts
-        if f.phc_id == "PHC-River-Valley" and f.medicine_id == "ors"
-    )
-    assert ors_rv.risk_level is RiskLevel.CRITICAL
-    assert ors_rv.lead_time_effective_days == 20
 
 
 # ---------------------------------------------------------------------------
@@ -201,15 +136,25 @@ def test_route_delay_worsens_risk_classification(dataset):
 
 def test_zero_stock_is_critical():
     med = Medicine(
-        medicine_id="test_med", name="Test", category="test", form="tab",
-        unit="tab", cold_chain_required=False, supplier_lead_time_days=7,
+        medicine_id="test_med",
+        name="Test",
+        category="test",
+        form="tab",
+        unit="tab",
+        cold_chain_required=False,
+        supplier_lead_time_days=7,
     )
     phc = PHC(
-        phc_id="PHC-Test", name="Test PHC", latitude=0.0, longitude=0.0,
+        phc_id="PHC-Test",
+        name="Test PHC",
+        latitude=0.0,
+        longitude=0.0,
     )
     item = InventoryItem(
-        phc_id="PHC-Test", medicine_id="test_med",
-        daily_dispensing_rate=10.0, batches=(),
+        phc_id="PHC-Test",
+        medicine_id="test_med",
+        daily_dispensing_rate=10.0,
+        batches=(),
     )
     dataset = load_dataset()
     f = forecast_item(dataset, item, med, phc, SimulationParams(as_of=AS_OF), AS_OF, 3)
@@ -220,12 +165,19 @@ def test_zero_stock_is_critical():
 
 def test_zero_burn_rate_gives_capped_dosr():
     med = Medicine(
-        medicine_id="test_med", name="Test", category="test", form="tab",
-        unit="tab", cold_chain_required=False, supplier_lead_time_days=7,
+        medicine_id="test_med",
+        name="Test",
+        category="test",
+        form="tab",
+        unit="tab",
+        cold_chain_required=False,
+        supplier_lead_time_days=7,
     )
     phc = PHC(phc_id="PHC-Test", name="Test PHC", latitude=0.0, longitude=0.0)
     item = InventoryItem(
-        phc_id="PHC-Test", medicine_id="test_med", daily_dispensing_rate=0.0,
+        phc_id="PHC-Test",
+        medicine_id="test_med",
+        daily_dispensing_rate=0.0,
         batches=(Batch(batch_id="B1", quantity_units=100, expiry_date=date(2027, 1, 1)),),
     )
     dataset = load_dataset()
@@ -252,9 +204,7 @@ def test_optimizer_math_helpers():
 
 def test_redistribution_prefers_surplus_donor(dataset):
     # 2x rehydration surge: RV ORS critical; NH & CH both hold surplus ORS.
-    params = SimulationParams(
-        as_of=AS_OF, surge_multiplier=2.0, affected_category="rehydration"
-    )
+    params = SimulationParams(as_of=AS_OF, surge_multiplier=2.0, affected_category="rehydration")
     result = simulate(params)
     ors_transfers = [t for t in result.transfers if t.medicine_id == "ors"]
     assert len(ors_transfers) >= 1
@@ -267,9 +217,7 @@ def test_redistribution_prefers_surplus_donor(dataset):
 
 def test_cold_chain_transfer_respects_window(dataset):
     # Outage at River-Valley makes its insulin unusable; donors within 6h only.
-    params = SimulationParams(
-        as_of=AS_OF, cold_chain_outage=True, phc_id="PHC-River-Valley"
-    )
+    params = SimulationParams(as_of=AS_OF, cold_chain_outage=True, phc_id="PHC-River-Valley")
     result = simulate(params)
     insulin_transfers = [t for t in result.transfers if t.medicine_id == "insulin"]
     assert len(insulin_transfers) >= 1

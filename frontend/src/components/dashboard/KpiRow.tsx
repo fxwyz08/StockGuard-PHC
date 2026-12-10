@@ -105,7 +105,7 @@ export default function KpiRow({ ctx }: { ctx: DashboardCtx }) {
     );
 
   return (
-    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4" aria-live="polite">
       {kpis.map((k, i) => (
         <motion.div
           key={k.label}

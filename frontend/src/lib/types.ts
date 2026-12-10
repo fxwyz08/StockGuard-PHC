@@ -84,6 +84,9 @@ export interface MedicineForecast {
   cold_chain_outage: boolean;
   batches: BatchForecast[];
   recommended_action: string;
+  predicted_stockout_date: string | null;
+  order_by_date: string | null;
+  root_cause: string | null;
 }
 
 export interface TransferRecommendation {
@@ -96,6 +99,9 @@ export interface TransferRecommendation {
   estimated_transit_hours: number;
   cold_chain_alert: boolean;
   reason: string;
+  distance_km: number;
+  route_condition: string;
+  effective_transit_hours: number;
 }
 
 export interface ProcurementRecommendation {
@@ -105,6 +111,7 @@ export interface ProcurementRecommendation {
   quantity_units: number;
   unit: string;
   reason: string;
+  clinical_alternatives: string[];
 }
 
 export interface SimulationParams {

@@ -3,8 +3,14 @@ import { motion } from "framer-motion";
 import { Download, Search, Snowflake, Table2, TriangleAlert } from "lucide-react";
 import type { DashboardCtx } from "../../pages/Dashboard";
 import { downloadExport } from "../../lib/api";
-import type { MedicineForecast, RiskLevel } from "../../lib/types";
+import type { RiskLevel } from "../../lib/types";
 import { cn, fmtDosr, riskBadgeClass } from "../../lib/utils";
+import {
+  flattenForecasts,
+  focusLabel,
+  fmtDate,
+  ROOT_CAUSE_LABEL,
+} from "../../lib/inventoryRows";
 
 const FILTERS: { id: RiskLevel | "ALL"; label: string }[] = [
   { id: "ALL", label: "All" },
@@ -13,89 +19,13 @@ const FILTERS: { id: RiskLevel | "ALL"; label: string }[] = [
   { id: "HEALTHY", label: "Healthy" },
 ];
 
-interface Row {
-  key: string;
-  batchId: string;
-  medicine: string;
-  medicine_id: string;
-  category: string;
-  phc: string;
-  phc_id: string;
-  units: number;
-  dosr: number;
-  lead: number;
-  risk: RiskLevel;
-  cold: boolean;
-  wastage: boolean;
-}
-
-function flatten(forecasts: MedicineForecast[]): Row[] {
-  const rows: Row[] = [];
-  for (const f of forecasts) {
-    const usableBatches = f.batches.filter((b) => b.usable);
-    if (usableBatches.length === 0) {
-      rows.push({
-        key: `${f.phc_id}-${f.medicine_id}-none`,
-        batchId: "—",
-        medicine: f.medicine_name,
-        medicine_id: f.medicine_id,
-        category: f.category,
-        phc: f.phc_name,
-        phc_id: f.phc_id,
-        units: 0,
-        dosr: f.days_of_stock_remaining,
-        lead: f.lead_time_effective_days,
-        risk: f.risk_level,
-        cold: f.cold_chain_required,
-        wastage: false,
-      });
-      continue;
-    }
-    for (const b of usableBatches) {
-      rows.push({
-        key: `${f.phc_id}-${f.medicine_id}-${b.batch_id}`,
-        batchId: b.batch_id,
-        medicine: f.medicine_name,
-        medicine_id: f.medicine_id,
-        category: f.category,
-        phc: f.phc_name,
-        phc_id: f.phc_id,
-        units: b.quantity_units,
-        dosr: f.days_of_stock_remaining,
-        lead: f.lead_time_effective_days,
-        risk: f.risk_level,
-        cold: f.cold_chain_required,
-        wastage: b.fefo_wastage_risk,
-      });
-    }
-  }
-  return rows;
-}
-
-function focusLabel(
-  focus: { category?: string; medicine_id?: string; phc_id?: string },
-  forecasts: MedicineForecast[]
-): string {
-  const parts: string[] = [];
-  if (focus.category) {
-    const sample = forecasts.find((f) => f.category === focus.category);
-    parts.push((sample?.category ?? focus.category).replace(/_/g, " "));
-  }
-  if (focus.medicine_id) {
-    const sample = forecasts.find((f) => f.medicine_id === focus.medicine_id);
-    parts.push(sample?.medicine_name ?? focus.medicine_id);
-  }
-  if (focus.phc_id) parts.push(focus.phc_id.replace("PHC-", ""));
-  return parts.join(" · ") || "chart selection";
-}
-
 export default function InventoryTable({ ctx }: { ctx: DashboardCtx }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<RiskLevel | "ALL">("ALL");
   const [exporting, setExporting] = useState<string | null>(null);
 
   const rows = useMemo(() => {
-    let r = flatten(ctx.result?.forecasts ?? []);
+    let r = flattenForecasts(ctx.result?.forecasts ?? []);
     const focus = ctx.tableFocus;
     if (focus?.category) r = r.filter((x) => x.category === focus.category);
     if (focus?.medicine_id) r = r.filter((x) => x.medicine_id === focus.medicine_id);
@@ -151,6 +81,7 @@ export default function InventoryTable({ ctx }: { ctx: DashboardCtx }) {
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search batches, medicines, clinics"
             placeholder="Search batch, medicine, clinic…"
             className="h-9 w-64 rounded-lg border border-edge bg-obsidian pl-9 pr-3 text-sm text-ink placeholder:text-muted/60 outline-none transition focus:border-crimson/50"
           />
@@ -189,7 +120,7 @@ export default function InventoryTable({ ctx }: { ctx: DashboardCtx }) {
       </div>
 
       <div className="max-h-[480px] overflow-auto">
-        <table className="w-full min-w-[860px] text-sm">
+        <table className="w-full min-w-[1150px] text-sm">
           <thead className="sticky top-0 z-10 bg-surface">
             <tr className="border-b border-edge text-left text-[10px] font-bold uppercase tracking-widest text-muted">
               <th className="px-5 py-3">Batch ID</th>
@@ -197,6 +128,9 @@ export default function InventoryTable({ ctx }: { ctx: DashboardCtx }) {
               <th className="px-5 py-3">PHC Clinic</th>
               <th className="px-5 py-3 text-right">Stock Units</th>
               <th className="px-5 py-3 text-right">DoSR / Lead</th>
+              <th className="px-5 py-3">Stockout</th>
+              <th className="px-5 py-3">Order-By</th>
+              <th className="px-5 py-3">Root Cause</th>
               <th className="px-5 py-3">Risk Status</th>
             </tr>
           </thead>
@@ -213,6 +147,27 @@ export default function InventoryTable({ ctx }: { ctx: DashboardCtx }) {
                 <td className="tnum px-5 py-2.5 text-right font-semibold text-ink">{r.units.toLocaleString()}</td>
                 <td className="tnum px-5 py-2.5 text-right text-muted">
                   {fmtDosr(r.dosr)} <span className="text-muted/50">/ {r.lead}d</span>
+                </td>
+                <td className="tnum px-5 py-2.5 text-muted" title="Predicted stockout date">
+                  {fmtDate(r.stockout)}
+                </td>
+                <td className="tnum px-5 py-2.5 font-semibold text-ink" title="Last safe day to place an order">
+                  {fmtDate(r.orderBy)}
+                </td>
+                <td className="px-5 py-2.5">
+                  {r.rootCause ? (
+                    <span
+                      className={cn(
+                        "inline-flex rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide",
+                        ROOT_CAUSE_LABEL[r.rootCause]?.cls ?? "border-edge bg-surface text-muted"
+                      )}
+                      title={r.rootCause.replace(/_/g, " ")}
+                    >
+                      {ROOT_CAUSE_LABEL[r.rootCause]?.label ?? r.rootCause}
+                    </span>
+                  ) : (
+                    <span className="text-muted/50">—</span>
+                  )}
                 </td>
                 <td className="px-5 py-2.5">
                   <span
@@ -234,7 +189,7 @@ export default function InventoryTable({ ctx }: { ctx: DashboardCtx }) {
             ))}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-5 py-10 text-center text-sm text-muted">
+                <td colSpan={9} className="px-5 py-10 text-center text-sm text-muted">
                   No batches match the current filters.
                 </td>
               </tr>

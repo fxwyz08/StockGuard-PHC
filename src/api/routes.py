@@ -2,34 +2,29 @@
 
 from __future__ import annotations
 
-import csv
-import io
-from datetime import datetime, timezone
 from functools import lru_cache
 
-from fastapi import APIRouter, Query
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi import APIRouter, Query, Response
 
 from src.agent.copilot import CopilotEngine
+from src.api.exporter import export_orders
 from src.config import get_settings
 from src.engine.forecaster import (
     load_dataset,
     network_risk_summary,
     simulate,
 )
-from src.models.schemas import (
+from src.models.api import (
     CopilotQueryRequest,
     CopilotQueryResponse,
     HealthResponse,
-    MedicineForecast,
     NetworkEdge,
     NetworkMedicineSummary,
     NetworkNode,
     NetworkResponse,
-    RiskLevel,
     SimulateRequest,
-    SimulationParams,
 )
+from src.models.schemas import SimulationParams, SimulationResult
 
 router = APIRouter()
 
@@ -46,6 +41,7 @@ def get_copilot() -> CopilotEngine:
 
 @router.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
+    """Liveness probe with dataset stats and copilot mode."""
     settings = get_settings()
     dataset = load_dataset()
     return HealthResponse(
@@ -65,6 +61,7 @@ def health() -> HealthResponse:
 
 @router.get("/api/v1/network", response_model=NetworkResponse)
 def network() -> NetworkResponse:
+    """PHC nodes, transit edges, medicine catalog, and baseline risk counts."""
     dataset = load_dataset()
     risk = network_risk_summary(dataset)
 
@@ -117,13 +114,15 @@ def network() -> NetworkResponse:
 
 
 @router.post("/api/v1/simulate")
-def simulate_endpoint(request: SimulateRequest):
+def simulate_endpoint(request: SimulateRequest) -> SimulationResult:
+    """Run a deterministic what-if simulation for the given scenario."""
     params = SimulationParams.model_validate(request.model_dump())
     return simulate(params)
 
 
 @router.post("/api/v1/copilot/query", response_model=CopilotQueryResponse)
 def copilot_query(request: CopilotQueryRequest) -> CopilotQueryResponse:
+    """Natural-language field report -> parsed scenario -> simulation."""
     return get_copilot().handle_query(request.query)
 
 
@@ -132,23 +131,25 @@ def copilot_query(request: CopilotQueryRequest) -> CopilotQueryResponse:
 # ---------------------------------------------------------------------------
 
 
-def _critical_forecasts(result) -> list[MedicineForecast]:
-    return [
-        f for f in result.forecasts
-        if f.risk_level in (RiskLevel.CRITICAL, RiskLevel.WARNING)
-    ]
-
-
 @router.get("/api/v1/orders/export")
-def export_orders(
+def export_orders_endpoint(
     format: str = Query(default="json", pattern="^(json|csv)$"),
     surge_multiplier: float = Query(default=1.0, ge=0.0, le=20.0),
     route_delay_days: int = Query(default=0, ge=0, le=60),
     affected_category: str | None = Query(default=None, max_length=64),
     cold_chain_outage: bool = Query(default=False),
     phc_id: str | None = Query(default=None, max_length=64),
-):
-    """Export emergency procurement + inter-clinic transfer manifests."""
+) -> Response:
+    """Export emergency procurement + inter-clinic transfer manifests.
+
+    Runs the simulation for the requested scenario, then serializes
+    transfers, procurement orders, and at-risk items as a downloadable
+    JSON manifest or CSV order sheet.
+
+    Returns:
+        ``JSONResponse`` for ``format=json``, ``PlainTextResponse`` CSV
+        attachment for ``format=csv``.
+    """
     params = SimulationParams(
         surge_multiplier=surge_multiplier,
         route_delay_days=route_delay_days,
@@ -156,52 +157,4 @@ def export_orders(
         cold_chain_outage=cold_chain_outage,
         phc_id=phc_id,
     )
-    result = simulate(params)
-
-    manifest = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "scenario": result.params.model_dump(mode="json"),
-        "summary": result.summary,
-        "transfers": [t.model_dump(mode="json") for t in result.transfers],
-        "procurements": [p.model_dump(mode="json") for p in result.procurements],
-        "at_risk_items": [
-            {
-                "phc_id": f.phc_id,
-                "medicine_id": f.medicine_id,
-                "medicine_name": f.medicine_name,
-                "risk_level": f.risk_level.value,
-                "days_of_stock_remaining": f.days_of_stock_remaining,
-                "recommended_action": f.recommended_action,
-            }
-            for f in _critical_forecasts(result)
-        ],
-    }
-
-    if format == "csv":
-        buf = io.StringIO()
-        writer = csv.writer(buf)
-        writer.writerow([
-            "doc_type", "source_phc", "target_phc", "medicine_id", "medicine_name",
-            "quantity_units", "unit", "estimated_transit_hours", "cold_chain_alert", "reason",
-        ])
-        for t in result.transfers:
-            writer.writerow([
-                "transfer", t.source_phc, t.target_phc, t.medicine_id, t.medicine_name,
-                t.transfer_quantity, t.unit, t.estimated_transit_hours,
-                t.cold_chain_alert, t.reason,
-            ])
-        for p in result.procurements:
-            writer.writerow([
-                "procurement", "", p.phc_id, p.medicine_id, p.medicine_name,
-                p.quantity_units, p.unit, "", "", p.reason,
-            ])
-        return PlainTextResponse(
-            content=buf.getvalue(),
-            media_type="text/csv",
-            headers={"Content-Disposition": "attachment; filename=stockguard_orders.csv"},
-        )
-
-    return JSONResponse(
-        content=manifest,
-        headers={"Content-Disposition": "attachment; filename=stockguard_orders.json"},
-    )
+    return export_orders(params, format)

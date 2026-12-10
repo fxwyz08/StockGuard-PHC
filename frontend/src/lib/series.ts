@@ -1,4 +1,5 @@
 import type { MedicineForecast } from "./types";
+import { MAX_CHART_SERIES } from "../constants/thresholds";
 
 export interface SeriesItem {
   key: string;
@@ -9,7 +10,7 @@ export interface SeriesItem {
   color: string;
 }
 
-export const SERIES_CAP = 9;
+export const SERIES_CAP = MAX_CHART_SERIES;
 
 /** Golden-angle hue rotation — keeps adjacent series visually distinct at any count. */
 export function seriesColor(i: number): string {

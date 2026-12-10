@@ -4,10 +4,8 @@ from __future__ import annotations
 
 import enum
 from datetime import date
-from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
-
 
 # ---------------------------------------------------------------------------
 # Domain models (mirror data/phc_network.json)
@@ -64,7 +62,7 @@ class InventoryItem(BaseModel):
     phc_id: str
     medicine_id: str
     daily_dispensing_rate: float = Field(ge=0)
-    supplier_lead_time_days: Optional[int] = Field(default=None, gt=0)
+    supplier_lead_time_days: int | None = Field(default=None, gt=0)
     batches: tuple[Batch, ...] = ()
 
 
@@ -87,12 +85,15 @@ class NetworkDataset(BaseModel):
     inventory: tuple[InventoryItem, ...]
 
     def medicine_map(self) -> dict[str, Medicine]:
+        """Return medicines keyed by ``medicine_id``."""
         return {m.medicine_id: m for m in self.medicines}
 
     def phc_map(self) -> dict[str, PHC]:
+        """Return PHCs keyed by ``phc_id``."""
         return {p.phc_id: p for p in self.phcs}
 
     def inventory_map(self) -> dict[tuple[str, str], InventoryItem]:
+        """Return inventory items keyed by ``(phc_id, medicine_id)``."""
         return {(i.phc_id, i.medicine_id): i for i in self.inventory}
 
 
@@ -113,9 +114,9 @@ class BatchForecast(BaseModel):
     expiry_date: date
     days_to_expiry: int
     usable: bool
-    unusable_reason: Optional[str] = None
+    unusable_reason: str | None = None
     fefo_wastage_risk: bool = False
-    days_of_supply: Optional[float] = None
+    days_of_supply: float | None = None
 
 
 class MedicineForecast(BaseModel):
@@ -141,6 +142,10 @@ class MedicineForecast(BaseModel):
     cold_chain_outage: bool = False
     batches: list[BatchForecast] = Field(default_factory=list)
     recommended_action: str = ""
+    # Preventive planning fields (None for HEALTHY / zero-burn items).
+    predicted_stockout_date: date | None = None
+    order_by_date: date | None = None
+    root_cause: str | None = None
 
 
 class TransferRecommendation(BaseModel):
@@ -153,6 +158,10 @@ class TransferRecommendation(BaseModel):
     estimated_transit_hours: float
     cold_chain_alert: bool = False
     reason: str = ""
+    # Last-mile routing detail: straight distance and terrain-adjusted ETA.
+    distance_km: float = 0.0
+    route_condition: str = ""
+    effective_transit_hours: float = 0.0
 
 
 class ProcurementRecommendation(BaseModel):
@@ -162,15 +171,17 @@ class ProcurementRecommendation(BaseModel):
     quantity_units: int
     unit: str
     reason: str = ""
+    # Therapeutic continuity options when redistribution cannot cover deficit.
+    clinical_alternatives: list[str] = Field(default_factory=list)
 
 
 class SimulationParams(BaseModel):
     surge_multiplier: float = Field(default=1.0, ge=0.0, le=20.0)
     route_delay_days: int = Field(default=0, ge=0, le=60)
-    affected_category: Optional[str] = None
+    affected_category: str | None = None
     cold_chain_outage: bool = False
-    phc_id: Optional[str] = None
-    as_of: Optional[date] = None
+    phc_id: str | None = None
+    as_of: date | None = None
 
 
 class SimulationResult(BaseModel):
@@ -183,75 +194,4 @@ class SimulationResult(BaseModel):
     summary: dict = Field(default_factory=dict)
 
 
-# ---------------------------------------------------------------------------
-# API request/response models
-# ---------------------------------------------------------------------------
-
-
-class SimulateRequest(BaseModel):
-    surge_multiplier: float = Field(default=1.0, ge=0.0, le=20.0)
-    route_delay_days: int = Field(default=0, ge=0, le=60)
-    affected_category: Optional[str] = Field(default=None, max_length=64)
-    cold_chain_outage: bool = False
-    phc_id: Optional[str] = Field(default=None, max_length=64)
-    as_of: Optional[date] = None
-
-
-class NetworkNode(BaseModel):
-    phc_id: str
-    name: str
-    latitude: float
-    longitude: float
-    elevation_m: float
-    cold_chain_capacity: bool
-    risk_counts: dict[str, int] = Field(default_factory=dict)
-
-
-class NetworkEdge(BaseModel):
-    from_phc: str
-    to_phc: str
-    distance_km: float
-    transit_hours: float
-    route_condition: str
-
-
-class NetworkMedicineSummary(BaseModel):
-    medicine_id: str
-    name: str
-    category: str
-    cold_chain_required: bool
-    unit: str
-
-
-class NetworkResponse(BaseModel):
-    nodes: list[NetworkNode]
-    edges: list[NetworkEdge]
-    medicines: list[NetworkMedicineSummary]
-    categories: list[str]
-    simulation_defaults: SimulationDefaults
-
-
-class HealthResponse(BaseModel):
-    status: str
-    service: str
-    version: str
-    llm_mode: str
-    dataset: dict
-
-
-class CopilotQueryRequest(BaseModel):
-    query: str = Field(min_length=1, max_length=500)
-
-
-class CopilotQueryResponse(BaseModel):
-    mode: str
-    query_sanitized: str
-    injection_flagged: bool
-    parsed_params: SimulationParams
-    summary_text: str
-    actions: list[str]
-    transfers: list[TransferRecommendation]
-    procurements: list[ProcurementRecommendation]
-    critical_count: int
-    warning_count: int
-    simulation: Optional[SimulationResult] = None
+# API request/response models live in src.models.api (imports this module).

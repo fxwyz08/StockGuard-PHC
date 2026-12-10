@@ -12,6 +12,12 @@ from src.config import get_settings
 
 
 def create_app() -> FastAPI:
+    """Build and configure the FastAPI application.
+
+    Returns:
+        Configured :class:`FastAPI` instance with CORS, a clean 422
+        validation handler, and all API routes mounted.
+    """
     settings = get_settings()
     app = FastAPI(
         title=settings.app_name,
@@ -32,7 +38,7 @@ def create_app() -> FastAPI:
     )
 
     @app.exception_handler(RequestValidationError)
-    async def validation_handler(request: Request, exc: RequestValidationError):
+    async def validation_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
         return JSONResponse(
             status_code=422,
             content={
@@ -47,7 +53,7 @@ def create_app() -> FastAPI:
     app.include_router(router)
 
     @app.get("/")
-    def root():
+    def root() -> dict[str, str]:
         return {
             "service": settings.app_name,
             "version": settings.version,

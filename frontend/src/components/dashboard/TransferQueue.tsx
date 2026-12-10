@@ -11,6 +11,13 @@ function orderId(index: number): string {
 
 const VISIBLE = 4;
 
+const ROUTE_LABEL: Record<string, string> = {
+  all_weather_road: "All-weather",
+  mountain_road: "Hill road",
+  hill_road: "Hill road",
+  river_road_flood_prone: "Flood-prone",
+};
+
 export default function TransferQueue({ ctx }: { ctx: DashboardCtx }) {
   const [showAll, setShowAll] = useState(false);
 
@@ -109,7 +116,8 @@ function TransferRow({
         <p className="tnum truncate text-xs text-muted">
           {t.source_phc.replace("PHC-", "")} → {t.target_phc.replace("PHC-", "")}
           {" · "}
-          {t.transfer_quantity} {t.unit} · ~{t.estimated_transit_hours}h
+          {t.transfer_quantity} {t.unit} · {t.distance_km}km{" "}
+          {ROUTE_LABEL[t.route_condition] ?? t.route_condition} · ~{t.effective_transit_hours}h ETA
         </p>
       </div>
       <span
@@ -135,6 +143,11 @@ function PoRow({ p, i }: { p: ProcurementRecommendation; i: number }) {
         <p className="tnum truncate text-xs text-muted">
           {p.quantity_units} {p.unit} → {p.phc_id.replace("PHC-", "")}
         </p>
+        {p.clinical_alternatives[0] && (
+          <p className="truncate text-[10px] text-sky-300/80" title={p.clinical_alternatives.join("\n")}>
+            Alt: {p.clinical_alternatives[0]}
+          </p>
+        )}
       </div>
       <span className="shrink-0 rounded-full border border-warn/40 bg-warn/15 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-warn">
         Procure

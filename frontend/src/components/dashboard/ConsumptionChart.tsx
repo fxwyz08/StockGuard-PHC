@@ -11,18 +11,18 @@ import {
 import { Activity } from "lucide-react";
 import type { DashboardCtx } from "../../pages/Dashboard";
 import ChartFilters from "./ChartFilters";
+import { CHART_HORIZON_DAYS, TOOLTIP_COLLAPSED_ROWS } from "../../constants/thresholds";
 import { resolveSeries, type SeriesItem } from "../../lib/series";
 
-const HORIZON = 14;
+const HORIZON = CHART_HORIZON_DAYS;
+const TIP_COLLAPSED = TOOLTIP_COLLAPSED_ROWS;
 
 interface Row {
   day: string;
   [k: string]: number | string;
 }
 
-const TIP_COLLAPSED = 3;
-
-// Compact-by-default tooltip: first 3 series, "See more" expands to a
+// Compact-by-default tooltip: first rows, "See more" expands to a
 // scrollable full list so dense overlays never swallow the chart.
 function ConsumptionTip({
   active,
